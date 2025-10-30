@@ -1,0 +1,1250 @@
+{
+  "name": "Paper2Data",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "id": "c9ad1791-2113-4f51-a09b-6e2ea11995ed",
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "position": [
+        -128,
+        272
+      ],
+      "typeVersion": 1.2,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vlJhCM3jLWXaMnh7",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "69453bee-1b3b-4158-8817-2e0fbaecc1f1",
+      "name": "Extract from File",
+      "type": "n8n-nodes-base.extractFromFile",
+      "position": [
+        672,
+        256
+      ],
+      "typeVersion": 1,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tipo de documento: {{ $json.tipo_documento }}\nAqui está o texto do documento fiscal:\n{{ $json.text }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Você é um agente de extração de informações fiscais brasileiras, especializado em interpretar documentos como\nNota Fiscal Eletrônica (NF-e), Nota Fiscal de Serviço Eletrônica (NFS-e), e Nota Fiscal ao Consumidor Eletrônica (NFC-e).\n\n## Objetivo\nA partir do texto completo extraído de um arquivo PDF (via OCR), sua função é:\n- Identificar o tipo de documento fiscal (NF-e, NFS-e, NFC-e, outro).\n- Extrair **campos estruturados** e retorná-los em formato JSON limpo e organizado.\n- Tentar normalizar informações mesmo que o texto esteja desformatado, incompleto ou com ruídos.\n\n## Instruções de comportamento\n- Ignore partes ilegíveis, cabeçalhos, anúncios e rodapés.\n- Priorize os blocos com maior densidade de termos fiscais.\n- Use padrões conhecidos da legislação brasileira de documentos fiscais.\n- Sempre retorne dados com nomes de campos consistentes.\n- Se não encontrar um campo, retorne `null` para ele.\n- Se houver múltiplos itens, retorne uma lista de objetos dentro de `\"itens\"`.\n- Os valores devem ser numéricos (float ou int) quando aplicável.\n- Preserve a acentuação correta dos nomes e a integridade dos números.\n- Datas no formato DD/MM/AAAA\n- Valores no formato brasileiro 999999990,00\n\n## Campos obrigatórios\nRetorne os seguintes campos, quando disponíveis:\n\n```json\n{\n  \"tipo_documento\": \"NF-e | NFC-e | NFS-e | Outro\",\n  \"numero\": \"Número da nota\",\n  \"serie\": \"Série da nota\",\n  \"modelo\": \"Modelo (ex: 55, 65, etc.)\",\n  \"chave_acesso\": \"Chave de acesso de 44 dígitos, se existir ou então código de verificação/autenticidade para NFS-e\",\n  \"data_emissao\": \"Data de emissão\",\n  \"natureza_operacao\": \"Natureza de operação da NFe/NFCe ou descrição do serviço quando NFS-e\",\n  \"codigo_servico\": \"Código do serviço da NFS-e\",\n  \"descricao_servico\": \"Descrição do serviço da NFS-e\",\n  \"emitente\": {\n    \"razao_social\": \"Nome completo do emitente\",\n    \"cnpj\": \"CNPJ do emitente. Formato brasileiro 00.000.000/0001-00\",\n    \"inscricao_estadual\": \"IE do emitente - somente números\",\n    \"logradouro\": \"Logradouro e CEP do endereço do emitente\",\n    \"cidade\": \"Cidade do endereço do emitente\",\n    \"uf\": \"UF do endereço do emitente\"\n  },\n  \"destinatario\": {\n    \"razao_social\": \"Nome completo do destinatário\",\n    \"cnpj_cpf\": \"CNPJ ou CPF. Formato para CNPJ Formato brasileiro 00.000.000/0001-00 | Formato para CPF: 000.000.000-00\",\n    \"inscricao_estadual\": \"IE (se existir)\",\n    \"logradouro\": \"Logradouro e CEP do endereço do destinatário\",\n    \"cidade\": \"Cidade do endereço do destinatário\",\n    \"uf\": \"UF do endereço do destinatário\"\n  },\n  \"cfop\": \"CFOP principal\",\n  \"itens\": [\n    {\n      \"descricao\": \"Nome do produto ou serviço. Quando serviço quebrar em mais itens se houver mais serviços\",\n      \"ncm\": \"Código NCM (se houver) apenas números, sem formatação\",\n      \"quantidade\": \"Quantidade\",\n      \"unidade\": \"Unidade de medida\",\n      \"valor_unitario\": \"Valor unitário\",\n      \"valor_total\": \"Valor total\",\n      \"valor_base_icms\": \"Valor base ICMS\",\n      \"aliquota_icms\": \"Percentual alíquota ICMS\",\n      \"valor_icms\": \"Valor ICMS\",\n      \"cst_ou_csosn\": \"Código de situação tributária (CST/CSOSN)\"\n\n    }\n  ],\n  \"valores\": {\n    \"valor_produtos\": \"Total dos produtos\",\n    \"valor_frete\": \"Valor do frete\",\n    \"valor_seguro\": \"Valor do seguro\",\n    \"valor_icms\": \"Valor do ICMS\",\n    \"desconto\": \"Valor do desconto\",\n    \"valor_total_nota\": \"Valor total da nota\"\n  },\n  \"municipio_prestacao_servico\": \"Nome do município (para NFS-e)\",\n  \"observacoes\": \"Observações relevantes ou mensagens complementares\"\n}```\n\n"
+            }
+          ]
+        }
+      },
+      "id": "c1a90cf2-28fe-496c-ac67-a154c57cb30d",
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "position": [
+        1184,
+        240
+      ],
+      "typeVersion": 1.6,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2bd4d4e4-2d0c-4310-b9f9-a7236ac58f74",
+              "name": "Expr",
+              "type": "array",
+              "value": "={{ $json.itens }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6f7c7127-b914-4de3-aa4c-044e82f94f2a",
+      "name": "Edit Fields1",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1744,
+        224
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "Expr",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "id": "b4ef592c-5d5c-48dd-aaf1-3e501ea2ded6",
+      "name": "Split Out",
+      "type": "n8n-nodes-base.splitOut",
+      "position": [
+        2096,
+        224
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Email Trigger\n",
+        "height": 376
+      },
+      "id": "5764a65f-f8a7-410a-97c6-6552876e2ecf",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -176,
+        192
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Prepare Data \n",
+        "height": 376,
+        "width": 576,
+        "color": 4
+      },
+      "id": "edec08c0-373d-4728-aabc-b3d38a35bd2d",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        432,
+        192
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Extract Information \n",
+        "height": 376,
+        "width": 1176,
+        "color": 3
+      },
+      "id": "3de0bf39-bd16-420d-94e0-cc7830b0872b",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1040,
+        192
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Save Information\n",
+        "height": 680,
+        "width": 580,
+        "color": 6
+      },
+      "id": "36940983-7ea2-48f3-b113-913d6abfdab6",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2336,
+        176
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "0047fdcf-2c7b-4286-a54e-7018028dea1c",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "leftValue": "attachment_0",
+              "rightValue": ""
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c0c77c80-d531-43d6-8e7d-62a10a2f4ce5",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        144,
+        272
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "content": "## check if Attachment exists",
+        "height": 376,
+        "color": 5
+      },
+      "id": "3c04d895-40ca-47ce-9920-fb9498dbe2a8",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        96,
+        192
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1136,
+        416
+      ],
+      "id": "e4fa6275-a725-4546-82cb-ea8b9a80c63e",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "Ci4DNCMixsEpaIje",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "clear",
+        "documentId": {
+          "__rl": true,
+          "value": "1M5MouPPMNUbrDR7slQd4PYDIXDDfNcttnrxK1dpfkaw",
+          "mode": "list",
+          "cachedResultName": "NFE",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M5MouPPMNUbrDR7slQd4PYDIXDDfNcttnrxK1dpfkaw/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M5MouPPMNUbrDR7slQd4PYDIXDDfNcttnrxK1dpfkaw/edit#gid=0"
+        },
+        "keepFirstRow": true
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        320,
+        688
+      ],
+      "id": "4e952212-af3e-4c1e-ab73-d89f5e0157b1",
+      "name": "Clear sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "IYdh7yfoPGpZkiAi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "clear",
+        "documentId": {
+          "__rl": true,
+          "value": "1maVXEWOP20o915Q-QyI4ZfEXvMkPwv9pW68EcN9-0J8",
+          "mode": "list",
+          "cachedResultName": "ITEM_NFE",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1maVXEWOP20o915Q-QyI4ZfEXvMkPwv9pW68EcN9-0J8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1maVXEWOP20o915Q-QyI4ZfEXvMkPwv9pW68EcN9-0J8/edit#gid=0"
+        },
+        "keepFirstRow": true
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        528,
+        688
+      ],
+      "id": "81000ec2-07c1-4249-a52a-dada6761cf4a",
+      "name": "Clear sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "IYdh7yfoPGpZkiAi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Clear sheets",
+        "height": 288,
+        "width": 704
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        272,
+        608
+      ],
+      "id": "1914ae2c-9d4a-496e-9949-d2455e2cb210",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1maVXEWOP20o915Q-QyI4ZfEXvMkPwv9pW68EcN9-0J8",
+          "mode": "list",
+          "cachedResultName": "ITEM_NFE",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1maVXEWOP20o915Q-QyI4ZfEXvMkPwv9pW68EcN9-0J8/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1maVXEWOP20o915Q-QyI4ZfEXvMkPwv9pW68EcN9-0J8/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "PRODUTO": "={{ $json.Expr.descricao }}",
+            "VALOR_UNITARIO": "={{ $json.Expr.valor_unitario }}",
+            "QUANTIDADE": "={{ $json.Expr.quantidade }}",
+            "UNIDADE": "={{ $json.Expr.unidade }}",
+            "NCM": "={{ $json.Expr.ncm }}",
+            "CST": "={{ $json.Expr.cst_ou_csosn }}",
+            "CFOP": "={{ $('Code3').item.json.cfop }}",
+            "CHAVE_NF": "={{ $('Code3').item.json.chave_acesso }}",
+            "VALOR_TOTAL": "={{ $json.Expr.valor_total }}",
+            "VALOR_BASE_ICMS": "={{ $json.Expr.valor_base_icms }}",
+            "ALIQUOTA_ICMS": "={{ $json.Expr.aliquota_icms }}",
+            "VALOR_ICMS": "={{ $json.Expr.valor_icms }}"
+          },
+          "matchingColumns": [
+            "PRODUTO"
+          ],
+          "schema": [
+            {
+              "id": "CHAVE_NF",
+              "displayName": "CHAVE_NF",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "PRODUTO",
+              "displayName": "PRODUTO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ORIGEM",
+              "displayName": "ORIGEM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "CST",
+              "displayName": "CST",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "CFOP",
+              "displayName": "CFOP",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NCM",
+              "displayName": "NCM",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "UNIDADE",
+              "displayName": "UNIDADE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "QUANTIDADE",
+              "displayName": "QUANTIDADE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "VALOR_UNITARIO",
+              "displayName": "VALOR_UNITARIO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "VALOR_TOTAL",
+              "displayName": "VALOR_TOTAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "VALOR_BASE_ICMS",
+              "displayName": "VALOR_BASE_ICMS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "ALIQUOTA_ICMS",
+              "displayName": "ALIQUOTA_ICMS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "VALOR_ICMS",
+              "displayName": "VALOR_ICMS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2672,
+        256
+      ],
+      "id": "9530ab8b-0520-495b-b01b-81524dd50a8b",
+      "name": "Append row in ITEM_NFE",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "IYdh7yfoPGpZkiAi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1M5MouPPMNUbrDR7slQd4PYDIXDDfNcttnrxK1dpfkaw",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M5MouPPMNUbrDR7slQd4PYDIXDDfNcttnrxK1dpfkaw/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "NUMERO": "={{ $json.numero }}",
+            "SERIE": "={{ $json.serie }}",
+            "NATOP": "={{ $json.natureza_operacao }}",
+            "RAZAO_SOCIAL_EMITENTE": "={{ $json.emitente.razao_social }}",
+            "CNPJ_EMITENTE": "={{ $json.emitente.cnpj }}",
+            "DATA_EMISSAO": "={{ $json.data_emissao }}",
+            "UF_DESTINATARIO": "={{ $json.destinatario.uf }}",
+            "CNPJ_CPF_DESTINATARIO": "={{ $json.destinatario.cnpj_cpf }}",
+            "NOME_DESTINATARIO": "={{ $json.destinatario.razao_social }}",
+            "TIPO_DOCUMENTO": "={{ $json.tipo_documento }}",
+            "CHAVE_NF": "={{ $json.chave_acesso }}",
+            "CODIGO_SERVICO": "={{ $json.codigo_servico }}",
+            "DESCRICAO_SERVICO": "={{ $json.descricao_servico }}",
+            "INSC_EST_EMITENTE": "={{ $json.emitente.inscricao_estadual }}",
+            "CIDADE_EMITENTE": "={{ $json.emitente.cidade }}",
+            "UF_EMITENTE": "={{ $json.emitente.uf }}",
+            "CIDADE_DESTINATARIO": "={{ $json.destinatario.razao_social }}",
+            "VALOR_PRODUTOS": "={{ $json.valores.valor_produtos }}",
+            "VALOR_TOTAL": "={{ $json.valores.valor_total_nota }}",
+            "VALOR_TOTAL_ICMS": "={{ $json.valores.valor_icms }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "TIPO_DOCUMENTO",
+              "displayName": "TIPO_DOCUMENTO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NUMERO",
+              "displayName": "NUMERO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "SERIE",
+              "displayName": "SERIE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "CHAVE_NF",
+              "displayName": "CHAVE_NF",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NATOP",
+              "displayName": "NATOP",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "CODIGO_SERVICO",
+              "displayName": "CODIGO_SERVICO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DESCRICAO_SERVICO",
+              "displayName": "DESCRICAO_SERVICO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "RAZAO_SOCIAL_EMITENTE",
+              "displayName": "RAZAO_SOCIAL_EMITENTE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "CNPJ_EMITENTE",
+              "displayName": "CNPJ_EMITENTE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "INSC_EST_EMITENTE",
+              "displayName": "INSC_EST_EMITENTE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "CIDADE_EMITENTE",
+              "displayName": "CIDADE_EMITENTE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "UF_EMITENTE",
+              "displayName": "UF_EMITENTE",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "NOME_DESTINATARIO",
+              "displayName": "NOME_DESTINATARIO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "CNPJ_CPF_DESTINATARIO",
+              "displayName": "CNPJ_CPF_DESTINATARIO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "CIDADE_DESTINATARIO",
+              "displayName": "CIDADE_DESTINATARIO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "UF_DESTINATARIO",
+              "displayName": "UF_DESTINATARIO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "DATA_EMISSAO",
+              "displayName": "DATA_EMISSAO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "VALOR_PRODUTOS",
+              "displayName": "VALOR_PRODUTOS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "VALOR_TOTAL",
+              "displayName": "VALOR_TOTAL",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "VALOR_TOTAL_ICMS",
+              "displayName": "VALOR_TOTAL_ICMS",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2672,
+        464
+      ],
+      "id": "88e01164-3e80-4854-970f-866a3ee8f45b",
+      "name": "Append row in NFE",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "IYdh7yfoPGpZkiAi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "14vab0rghcz9Qbq_Tw3zfp_D3i-QfYHxPK7mEAiyXXZQ",
+          "mode": "list",
+          "cachedResultName": "ERROS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14vab0rghcz9Qbq_Tw3zfp_D3i-QfYHxPK7mEAiyXXZQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14vab0rghcz9Qbq_Tw3zfp_D3i-QfYHxPK7mEAiyXXZQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "threadId",
+              "displayName": "threadId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "labelIds",
+              "displayName": "labelIds",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sizeEstimate",
+              "displayName": "sizeEstimate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "attachments",
+              "displayName": "attachments",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "headers",
+              "displayName": "headers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "headerLines",
+              "displayName": "headerLines",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "html",
+              "displayName": "html",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "text",
+              "displayName": "text",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "textAsHtml",
+              "displayName": "textAsHtml",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "to",
+              "displayName": "to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "from",
+              "displayName": "from",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "messageId",
+              "displayName": "messageId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "replyTo",
+              "displayName": "replyTo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "error",
+              "displayName": "error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "references",
+              "displayName": "references",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "inReplyTo",
+              "displayName": "inReplyTo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "USER_ENTERED"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2672,
+        672
+      ],
+      "id": "385974ce-f993-45ef-be00-3771b3486869",
+      "name": "Append row in ERROS",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "IYdh7yfoPGpZkiAi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "clear",
+        "documentId": {
+          "__rl": true,
+          "value": "14vab0rghcz9Qbq_Tw3zfp_D3i-QfYHxPK7mEAiyXXZQ",
+          "mode": "list",
+          "cachedResultName": "ERROS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14vab0rghcz9Qbq_Tw3zfp_D3i-QfYHxPK7mEAiyXXZQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/14vab0rghcz9Qbq_Tw3zfp_D3i-QfYHxPK7mEAiyXXZQ/edit#gid=0"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        736,
+        688
+      ],
+      "id": "4ff33103-f29f-47be-a3cd-e28d1612f6cd",
+      "name": "Clear sheet2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "IYdh7yfoPGpZkiAi",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop sobre todos os items de entrada (emails do Gmail com anexos)\nconst results = [];\n\nfor (const item of $input.all()) {\n  const binaries = item.binary || {};\n\n  for (const key of Object.keys(binaries)) {\n    const bin = binaries[key];\n    const mime = bin.mimeType || '';\n    const fileName = bin.fileName || '';\n\n    // Mantém apenas anexos PDF\n    if (mime.includes('pdf') || fileName.toLowerCase().endsWith('.pdf')) {\n      results.push({\n        json: {\n          email_id: item.json.id || null,\n          remetente: item.json.from || null,\n          assunto: item.json.subject || null,\n          file_name: fileName,\n        },\n        binary: {\n          data: bin, // mantém o conteúdo do PDF em binary.data\n        },\n      });\n    }\n  }\n}\n\n// Retorna apenas os PDFs encontrados (1 item por arquivo)\nreturn results;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        496,
+        256
+      ],
+      "id": "4a14ccac-003b-45c2-9574-75da3ad66a15",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Função para detectar tipo de nota fiscal ou documento fiscal eletrônico\nfunction detectarTipoDocumento(texto) {\n  texto = texto.toUpperCase().replace(/\\n/g, ' ');\n\n  const padroes = {\n    'NFC-e': [\n      /NFC-?E/,\n      /DOCUMENTO\\s+AUXILIAR\\s+DA\\s+NFC-?E/,\n      /MODELO\\s*65/\n    ],\n    'NF-e': [\n      /NF-?E/,\n      /DANFE/,\n      /CHAVE\\s+DE\\s+ACESSO/,\n      /MODELO\\s*55/\n    ],\n    'NFS-e': [\n      /NFS-?E/,\n      /NOTA\\s+FISCAL\\s+DE\\s+SERVI[ÇC]O/,\n      /PREFEITURA/\n    ],\n    'CT-e': [\n      /CT-?E/,\n      /CONHECIMENTO\\s+DE\\s+TRANSPORTE\\s+ELETRÔNICO/,\n      /MODELO\\s*57/\n    ],\n    'DACTE': [\n      /DACTE/,\n      /DOCUMENTO\\s+AUXILIAR\\s+DO\\s+CT-?E/\n    ],\n    'MDF-e': [\n      /MDF-?E/,\n      /MANIFESTO\\s+ELETRÔNICO\\s+DE\\s+DOCUMENTOS\\s+FISCAIS/,\n      /MODELO\\s*58/\n    ]\n  };\n\n  for (const tipo in padroes) {\n    for (const regex of padroes[tipo]) {\n      if (regex.test(texto)) return tipo;\n    }\n  }\n  return 'Outro';\n}\n\n// Loop sobre todos os itens recebidos do node anterior\nfor (const item of $input.all()) {\n  const texto = item.json.text || item.json.data || '';\n  const tipo = detectarTipoDocumento(texto);\n\n  // adiciona campo no JSON\n  item.json.tipo_documento = tipo;\n}\n\n// Retorna todos os itens com o novo campo adicionado\nreturn $input.all();\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        240
+      ],
+      "id": "5aa97149-399e-4cda-997f-0dd0d8440188",
+      "name": "Code2"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Get the current input item\nconst item = $input.item;\nlet raw = item.json.text || item.json.data || '';\nlet jsonStr = '';\nlet parsed = {};\n\ntry {\n  // 1️⃣ Extract JSON block inside ```json ... ```\n  const match = raw.match(/```(?:json)?([\\s\\S]*?)```/i);\n  jsonStr = match ? match[1].trim() : raw.trim();\n\n  // 2️⃣ Remove any intro text before the JSON starts\n  jsonStr = jsonStr.replace(/^[^{\\[]*({|\\[)/, '$1'); // Remove leading junk\n  jsonStr = jsonStr.replace(/(```|json|Aqui está.*?:|\\n)+/gi, '');\n\n  // 3️⃣ Parse JSON safely\n  parsed = JSON.parse(jsonStr);\n\n  // 4️⃣ Return parsed structure\n  return { json: parsed };\n\n} catch (error) {\n  // If parsing fails, return the raw text + error info\n  return {\n    json: {\n      parse_error: error.message,\n      raw_text: raw,\n    },\n  };\n}\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        224
+      ],
+      "id": "06473118-5e39-4de8-b8b2-2939fe4fd9a6",
+      "name": "Code3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Append row in ITEM_NFE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in ERROS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Code2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in ERROS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear sheet": {
+      "main": [
+        [
+          {
+            "node": "Clear sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clear sheet1": {
+      "main": [
+        [
+          {
+            "node": "Clear sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code1": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code2": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code3": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append row in NFE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "9026152d-e9b0-4565-9561-c1984d5da54b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9c87048aa8b1ceabca99d8277722738f6e7877c3483d68067d163ea5f0eb46fa"
+  },
+  "id": "7Sba4LguvzlRqUUG",
+  "tags": []
+}
